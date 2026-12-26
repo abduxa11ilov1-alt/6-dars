@@ -1,16 +1,16 @@
 import { Link } from "react-router-dom";
 
-function Button({ to, variant = "primary", children, ...props }) {
-  const className = `btn btn-${variant}`;
+function Button({ to, variant = "primary", className = "", children, ...props }) {
+  const combined = `btn btn-${variant}${className ? ` ${className}` : ""}`;
   if (to) {
     return (
-      <Link to={to} className={className} {...props}>
+      <Link to={to} className={combined} {...props}>
         {children}
       </Link>
     );
   }
   return (
-    <button className={className} {...props}>
+    <button className={combined} {...props}>
       {children}
     </button>
   );

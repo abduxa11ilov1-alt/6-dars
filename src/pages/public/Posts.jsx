@@ -1,37 +1,75 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useBlog } from "../../context/BlogContext";
+import { categories } from "../../data/posts";
+import { SearchIcon } from "../../components/Icons";
 import PostCard from "../../components/PostCard";
-import { posts, categories } from "../../data/posts";
 
 function Posts() {
-  const [category, setCategory] = useState("All");
+  const { posts } = useBlog();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCategory = searchParams.get("category");
+  const validInitial = categories.includes(initialCategory) ? initialCategory : "All";
+
+  const [category, setCategory] = useState(validInitial);
   const [query, setQuery] = useState("");
 
+  useEffect(() => {
+    const param = searchParams.get("category");
+    if (param && categories.includes(param)) {
+      setCategory(param);
+    } else if (!param) {
+      setCategory("All");
+    }
+  }, [searchParams]);
+
+  const handleCategoryChange = (next) => {
+    setCategory(next);
+    if (next === "All") {
+      searchParams.delete("category");
+      setSearchParams(searchParams, { replace: true });
+    } else {
+      setSearchParams({ category: next }, { replace: true });
+    }
+  };
+
+  const normalizedQuery = query.trim().toLowerCase();
   const visible = posts.filter(
     (p) =>
       p.status === "Published" &&
       (category === "All" || p.category === category) &&
-      p.title.toLowerCase().includes(query.toLowerCase())
+      (p.title.toLowerCase().includes(normalizedQuery) ||
+        p.excerpt.toLowerCase().includes(normalizedQuery) ||
+        p.author.toLowerCase().includes(normalizedQuery))
   );
 
   return (
     <>
       <section className="page-head">
         <div className="container center">
-          <h1>Explore our posts</h1>
-          <p className="muted">Search by title or pick a category.</p>
-          <input
-            className="input search"
-            type="search"
-            placeholder="Search posts"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <div className="filters">
+          <h1>Explore Our Posts</h1>
+          <p className="muted">
+            Discover stories on technology, design, and mindful living.
+          </p>
+          <div className="search-wrap">
+            <SearchIcon size={18} className="search-icon" />
+            <input
+              className="input search"
+              type="search"
+              placeholder="Search articles by title, topic, or author..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="filters" role="tablist" aria-label="Filter posts by category">
             {categories.map((c) => (
               <button
                 key={c}
+                type="button"
+                role="tab"
+                aria-selected={c === category}
                 className={`chip ${c === category ? "active" : ""}`}
-                onClick={() => setCategory(c)}
+                onClick={() => handleCategoryChange(c)}
               >
                 {c}
               </button>
@@ -42,7 +80,22 @@ function Posts() {
       <section className="section">
         <div className="container">
           {visible.length === 0 ? (
-            <p className="center muted">No posts match your search. Try another word or category.</p>
+            <div className="empty-state center">
+              <h3>No posts found</h3>
+              <p className="muted">
+                No articles match your search. Try another keyword or clear your filters.
+              </p>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  setQuery("");
+                  handleCategoryChange("All");
+                }}
+              >
+                Reset filters
+              </button>
+            </div>
           ) : (
             <div className="grid-3">
               {visible.map((post) => (

@@ -1,4 +1,5 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { BlogProvider } from "./context/BlogContext";
 import PublicLayout from "./layouts/PublicLayout";
 import AuthLayout from "./layouts/AuthLayout";
 import AdminLayout from "./layouts/AdminLayout";
@@ -32,12 +33,17 @@ const routes = createBrowserRouter([
     children: [
       { index: true, element: <Dashboard /> },
       { path: "create-post", element: <CreatePost /> },
+      { path: "edit-post/:id", element: <CreatePost /> },
     ],
   },
 ]);
 
 function App() {
-  return <RouterProvider router={routes} />;
+  return (
+    <BlogProvider>
+      <RouterProvider router={routes} />
+    </BlogProvider>
+  );
 }
 
 export default App;

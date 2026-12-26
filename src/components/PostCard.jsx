@@ -1,23 +1,35 @@
 import { Link } from "react-router-dom";
+import { ArrowRightIcon } from "./Icons";
 
 function PostCard({ post }) {
   return (
     <article className="post-card">
-      <div
-        className="post-cover"
-        style={{
-          background: `linear-gradient(135deg, hsl(${post.hue} 80% 60%), hsl(${post.hue + 50} 85% 70%))`,
-        }}
-      />
+      <Link to={`/posts/${post.id}`} className="post-cover-wrap" aria-label={post.title}>
+        <img
+          src={post.image}
+          alt={post.title}
+          className="post-cover"
+          loading="lazy"
+        />
+      </Link>
       <div className="post-body">
-        <span className="tag">{post.category}</span>
-        <h3>{post.title}</h3>
+        <div className="post-top">
+          <span className="tag">{post.category}</span>
+          <span className="post-date">{post.date}</span>
+        </div>
+        <h3>
+          <Link to={`/posts/${post.id}`} className="post-title-link">
+            {post.title}
+          </Link>
+        </h3>
         <p className="muted">{post.excerpt}</p>
         <div className="post-meta">
-          <span>{post.author}</span>
-          <span>{post.date}</span>
+          <span className="post-author">{post.author}</span>
+          <Link to={`/posts/${post.id}`} className="read-more inline-link">
+            <span>Read more</span>
+            <ArrowRightIcon size={15} />
+          </Link>
         </div>
-        <Link to={`/posts/${post.id}`} className="read-more">Read more</Link>
       </div>
     </article>
   );
