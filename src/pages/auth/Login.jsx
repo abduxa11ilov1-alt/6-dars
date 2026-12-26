@@ -1,38 +1,63 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useBlog } from "../../context/BlogContext";
-import { LogoMark } from "../../components/Icons";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import {
+  LogoMark,
+  EyeIcon,
+  EyeOffIcon,
+  LockIcon,
+} from "../../components/Icons";
 import Button from "../../components/Button";
 
 function Login() {
-  const [mode, setMode] = useState("login");
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
-  const [error, setError] = useState("");
-  const { login } = useBlog();
+  const { isAuthenticated, login } = useAuth();
+  const { success } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const [form, setForm] = useState({ login: "", password: "" });
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const redirectTo = location.state?.from?.pathname || "/dashboard";
+
+  if (isAuthenticated) {
+    return <Navigate to={redirectTo} replace />;
+  }
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     if (error) setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!isLogin && !form.name.trim()) {
-      return setError("Please enter your full name.");
+    if (!form.login.trim()) {
+      return setError("Please enter your login username.");
     }
-    if (!form.email.includes("@")) {
-      return setError("Enter a valid email address.");
+    if (!form.password || form.password.length < 4) {
+      return setError("Password must be at least 4 characters.");
     }
-    if (form.password.length < 6) {
-      return setError("Password must be at least 6 characters.");
-    }
+
     setError("");
-    login({ name: form.name, email: form.email });
-    navigate("/dashboard");
+    setSubmitting(true);
+    try {
+      const account = await login(form.login, form.password);
+      success(`Welcome back, ${account.name}!`);
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      setError(err.message || "Invalid login or password.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const isLogin = mode === "login";
+  const fillDemo = () => {
+    setForm({ login: "admin", password: "admin123" });
+    setError("");
+  };
 
   return (
     <form className="auth-form" onSubmit={handleSubmit} noValidate>
@@ -40,68 +65,82 @@ function Login() {
         <LogoMark size={28} />
         <span>Inkly</span>
       </Link>
+
       <div className="auth-heading">
-        <h1>{isLogin ? "Welcome back" : "Create your account"}</h1>
+        <h1>Welcome back</h1>
         <p className="muted">
-          {isLogin
-            ? "Sign in to manage your posts and view analytics."
-            : "Start writing and sharing your ideas in less than a minute."}
+          Sign in with your admin account to manage posts and analytics.
         </p>
       </div>
 
-      {!isLogin && (
-        <label>
-          Full name
-          <input
-            className="input"
-            name="name"
-            placeholder="Aziza Karimova"
-            value={form.name}
-            onChange={handleChange}
-          />
-        </label>
+      {location.state?.from && (
+        <div className="auth-notice" role="status">
+          <LockIcon size={15} />
+          <span>Please sign in to access the dashboard.</span>
+        </div>
       )}
+
       <label>
-        Email address
+        Login
         <input
           className="input"
-          type="email"
-          name="email"
-          placeholder="you@example.com"
-          value={form.email}
+          type="text"
+          name="login"
+          autoComplete="username"
+          placeholder="admin"
+          value={form.login}
           onChange={handleChange}
+          disabled={submitting}
         />
       </label>
+
       <label>
         Password
-        <input
-          className="input"
-          type="password"
-          name="password"
-          placeholder="••••••••"
-          value={form.password}
-          onChange={handleChange}
-        />
+        <div className="password-wrap">
+          <input
+            className="input"
+            type={showPassword ? "text" : "password"}
+            name="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            value={form.password}
+            onChange={handleChange}
+            disabled={submitting}
+          />
+          <button
+            type="button"
+            className="password-toggle"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+          >
+            {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+          </button>
+        </div>
       </label>
 
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && (
+        <p className="error alert-error" role="alert">
+          {error}
+        </p>
+      )}
 
-      <Button type="submit" className="btn-full">
-        {isLogin ? "Sign in" : "Create account"}
+      <Button type="submit" className="btn-full" disabled={submitting}>
+        {submitting ? "Signing in…" : "Sign in"}
       </Button>
 
-      <p className="muted small center">
-        {isLogin ? "Don't have an account? " : "Already have an account? "}
-        <button
-          type="button"
-          className="link-btn"
-          onClick={() => {
-            setError("");
-            setMode(isLogin ? "signup" : "login");
-          }}
-        >
-          {isLogin ? "Sign up" : "Sign in"}
+      <div className="demo-box">
+        <div className="demo-info">
+          <strong>Demo admin:</strong> <code>admin</code> / <code>admin123</code>
+        </div>
+        <button type="button" className="link-btn small" onClick={fillDemo}>
+          Autofill
         </button>
+      </div>
+
+      <p className="muted small center">
+        <Link to="/" className="link-btn">
+          ← Back to home
+        </Link>
       </p>
     </form>
   );

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { CATEGORIES } from "../data/posts";
 import { LogoMark } from "./Icons";
 
 function Footer() {
@@ -16,9 +17,11 @@ function Footer() {
         </div>
         <div>
           <h4>Categories</h4>
-          <Link to="/posts?category=Technology">Technology</Link>
-          <Link to="/posts?category=Design">Design</Link>
-          <Link to="/posts?category=Lifestyle">Lifestyle</Link>
+          {CATEGORIES.map((category) => (
+            <Link key={category} to={`/posts?category=${encodeURIComponent(category)}`}>
+              {category}
+            </Link>
+          ))}
         </div>
         <div>
           <h4>Platform</h4>
